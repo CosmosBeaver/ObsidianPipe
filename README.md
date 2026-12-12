@@ -69,6 +69,10 @@ cd ../..
 ```
 *Note: A successful build will automatically place the compiled binary into the `src/` directory.*
 
+Install the MinerU local LLM weights
+
+hf download --repo-type model --resume-download opendatalab/pdf-extract-kit --local-dir <C:/Users/INSERT/DIR/HERE>
+
 ## Usage
 
 1. **Provide Input Materials:** Place your source PDFs and documents into the `input_files/` directory at the root of the project.
