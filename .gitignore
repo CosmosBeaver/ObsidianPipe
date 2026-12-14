@@ -17,3 +17,7 @@ config.json
 credentials.json
 token.json
 .models
+# MinerU weights downloaded by install.py (several GB)
+models/
+# Old default input folder (downloaded course files)
+data/

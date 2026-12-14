@@ -22,8 +22,10 @@ def step_1_install_python_deps():
     req_file = ROOT_DIR / "requirements.txt"
     if req_file.exists():
         run_cmd([sys.executable, "-m", "pip", "install", "-r", str(req_file)])
-        # Fix OpenCV collision caused by having contrib, standard, and headless in requirements.txt
+        # requirements.txt pulls three OpenCV packages that all install into the same cv2 folder.
+        # Keep only contrib (a superset of the others), so pip's records match the files on disk.
         print("\n[INFO] Ensuring clean OpenCV installation...")
+        run_cmd([sys.executable, "-m", "pip", "uninstall", "-y", "opencv-python", "opencv-python-headless"], check=False)
         run_cmd([
             sys.executable, "-m", "pip", "install", "--force-reinstall", "--no-deps",
             "opencv-contrib-python==4.10.0.84"
@@ -46,11 +48,21 @@ def step_2_download_ai_weights():
             local_dir_use_symlinks=False
         )
 
-        # Configure ~/magic-pdf.json so magic-pdf knows where the weights live
+        # Configure ~/magic-pdf.json so magic-pdf knows where the weights live.
+        # Merge into an existing file: the user's own settings (e.g. "device-mode": "cuda") are kept.
         home_config = Path.home() / "magic-pdf.json"
-        magic_pdf_config = {
+        magic_pdf_config = {}
+        if home_config.exists():
+            try:
+                with open(home_config, "r", encoding="utf-8") as f:
+                    magic_pdf_config = json.load(f)
+            except ValueError:
+                backup = home_config.with_name("magic-pdf.json.bak")
+                shutil.copy2(home_config, backup)
+                print(f"[WARNING] {home_config} was not valid JSON. Saved a copy to {backup} and rewrote it.")
+        magic_pdf_config["models-dir"] = str(Path(model_path) / "models").replace("\\", "/")
+        defaults = {
             "bucket_info": {},
-            "models-dir": str(Path(model_path) / "models").replace("\\", "/"),
             "device-mode": "cpu",  # Change to "cuda" if GPU is available
             "layout-config": {"model": "doclayout_yolo"},
             "formula-config": {
@@ -64,14 +76,16 @@ def step_2_download_ai_weights():
                 "max_time": 400
             }
         }
-        
+        for key, value in defaults.items():
+            magic_pdf_config.setdefault(key, value)
+
         with open(home_config, "w", encoding="utf-8") as f:
             json.dump(magic_pdf_config, f, indent=4)
         print(f"[OK] Configured MinerU weights at: {home_config}")
 
     except Exception as e:
-        print(f"[WARNING] Automatic AI weight download encountered an issue: {e}")
-        print("[INFO] Weights will be downloaded on first run if needed.")
+        print(f"[WARNING] Could not download the MinerU AI weights: {e}")
+        print("[WARNING] PDF parsing will fail until they are installed. See 'Install the MinerU local LLM weights' in README.md.")
 
 def step_3_build_cpp_engine():
     print("\n====================================================")
@@ -88,14 +102,15 @@ def step_3_build_cpp_engine():
         print("[OK] C++ engine compiled and placed in src/!")
     except Exception as e:
         print("\n[WARNING] Could not compile the C++ extension (C++ Build Tools may be missing).")
-        print("[INFO] ObsidianPipe will automatically use the pure-Python regex fallback.")
+        print("[INFO] ObsidianPipe will still generate notes, but keyword linking will be unavailable.")
         print(f"[DEBUG] Details: {e}")
 
 def step_4_initialize_workspace():
     print("\n====================================================")
     print(" [4/4] Initializing Workspace & Configuration")
     print("====================================================")
-    for folder in ["input_files", "data/input", "ObsidianVault"]:
+    # Must match the defaults in config.example.json and classroom_sync.DEFAULT_PATHS
+    for folder in ["input_files", "ObsidianVault"]:
         (ROOT_DIR / folder).mkdir(parents=True, exist_ok=True)
 
     config_example = ROOT_DIR / "config.example.json"

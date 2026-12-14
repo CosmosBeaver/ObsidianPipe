@@ -81,7 +81,11 @@ hf download --repo-type model --resume-download opendatalab/pdf-extract-kit --lo
  
    `python src/main.py`
 
-1. **Access Your Knowledge Base:** Once the terminal indicates the vault generation is complete, open the Obsidian application. Select **"Open folder as vault"** and target the newly created `ObsidianVault/` folder in the project root.
+3. **Access Your Knowledge Base:** Once the terminal indicates the vault generation is complete, open the Obsidian application. Select **"Open folder as vault"** and target the newly created `ObsidianVault/` folder in the project root.
+
+Both folders can be changed in `config.json` (`input_directory`, `obsidian_vault_path`); relative paths are relative to the project root. Running the pipeline again only processes files whose note is missing or older than the file, so links and edits you made in the vault are kept. Delete a note to regenerate it.
+
+Keyword linking needs the compiled C++ engine. Without it, notes are still generated, just without links.
 
 ## Roadmap & Future Development
 

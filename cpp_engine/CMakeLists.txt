@@ -21,5 +21,10 @@ set_target_properties(cpp_linker PROPERTIES
     LIBRARY_OUTPUT_DIRECTORY_DEBUG "${CMAKE_SOURCE_DIR}/../src"
 )
 
-# Optimization for performance while parsing text
-target_compile_options(cpp_linker PRIVATE -O3 -std=c++17)
+# Optimization for performance while parsing text (MSVC doesn't understand -O3/-std flags)
+target_compile_features(cpp_linker PRIVATE cxx_std_17)
+if(MSVC)
+    target_compile_options(cpp_linker PRIVATE /O2 /utf-8)
+else()
+    target_compile_options(cpp_linker PRIVATE -O3)
+endif()
